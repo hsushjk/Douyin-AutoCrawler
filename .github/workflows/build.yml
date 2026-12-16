@@ -1,0 +1,74 @@
+name: Build
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            arch: x64
+            artifact: Douyin-AutoCrawler-windows-x64
+          - os: windows-latest
+            platform: windows
+            arch: x86
+            artifact: Douyin-AutoCrawler-windows-x86
+          - os: windows-11-arm
+            platform: windows
+            arch: arm64
+            artifact: Douyin-AutoCrawler-windows-arm64
+          - os: ubuntu-latest
+            platform: linux
+            arch: x64
+            artifact: Douyin-AutoCrawler-linux-x64
+          - os: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+            artifact: Douyin-AutoCrawler-linux-arm64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.arch }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build
+        run: |
+          python -m PyInstaller --noconfirm --onefile --name "${{ matrix.artifact }}" --collect-all playwright --hidden-import douyin_dac.qr_login --hidden-import douyin_dac.browser --hidden-import douyin_dac.meta --optimize 2 dac.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/${{ matrix.artifact }}.exe
+            dist/${{ matrix.artifact }}
+          if-no-files-found: error
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/${{ matrix.artifact }}.exe
+            dist/${{ matrix.artifact }}
