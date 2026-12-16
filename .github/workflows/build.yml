@@ -41,11 +41,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python (Windows)
+        if: runner.os == 'Windows'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           architecture: ${{ matrix.arch }}
+
+      - name: Set up Python (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m venv "${{ runner.temp }}/venv"
+          echo "${{ runner.temp }}/venv/bin" >> "$GITHUB_PATH"
+          "${{ runner.temp }}/venv/bin/python" -m pip install --upgrade pip
 
       - name: Install dependencies
         run: |
