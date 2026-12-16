@@ -231,7 +231,10 @@ def _ytdlp_download(video, dest, config, ytdlp, cookie_path):
                 _INTERRUPT.set()
                 raise UserInterrupt()
             if proc.returncode == 0:
-                return True, 'ok (yt-dlp)'
+                if os.path.isfile(dest) and os.path.getsize(dest) > 0:
+                    return True, 'ok (yt-dlp)'
+                last_msg = 'yt-dlp 未生成文件（可能超过大小上限）'
+                continue
             last_msg = '\n'.join(output.splitlines()[-4:])
         except UserInterrupt:
             raise
