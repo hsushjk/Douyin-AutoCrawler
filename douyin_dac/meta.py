@@ -216,3 +216,25 @@ def get_ua():
     if _UA:
         return _UA
     return make_ua()
+
+
+def subprocess_env(extra=None):
+    env = os.environ.copy()
+    if getattr(sys, 'frozen', False):
+        for key in ('LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH'):
+            value = env.get(key)
+            if not value:
+                continue
+            meipass = os.path.abspath(getattr(sys, '_MEIPASS', '') or '')
+            parts = []
+            for part in value.split(os.pathsep):
+                if part and meipass and os.path.abspath(part) == meipass:
+                    continue
+                parts.append(part)
+            if parts:
+                env[key] = os.pathsep.join(parts)
+            else:
+                env.pop(key, None)
+    if extra:
+        env.update(extra)
+    return env

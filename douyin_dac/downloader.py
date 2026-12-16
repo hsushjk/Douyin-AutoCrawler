@@ -64,7 +64,8 @@ def get_versions(config):
             versions[name] = '未找到'
             continue
         try:
-            out = subprocess.run([path] + args, capture_output=True, text=True, timeout=8)
+            out = subprocess.run([path] + args, capture_output=True, text=True, timeout=8,
+                                 env=meta.subprocess_env())
             line = (out.stdout or out.stderr).splitlines()
             versions[name] = line[0].strip() if line else '未知'
         except Exception:
@@ -223,6 +224,7 @@ def _ytdlp_download(video, dest, config, ytdlp, cookie_path):
             proc = subprocess.run(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, encoding='utf-8', errors='replace', timeout=600,
+                env=meta.subprocess_env(),
             )
             output = (proc.stdout or '')[-3000:]
             if _INTERRUPT.is_set() or 'Interrupted by user' in output:
