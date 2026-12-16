@@ -41,28 +41,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python (Windows)
+      - name: Set up Python
         if: runner.os == 'Windows'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           architecture: ${{ matrix.arch }}
 
-      - name: Set up Python (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          python3 -m venv "${{ runner.temp }}/venv"
-          echo "${{ runner.temp }}/venv/bin" >> "$GITHUB_PATH"
-          "${{ runner.temp }}/venv/bin/python" -m pip install --upgrade pip
-
       - name: Install dependencies
+        if: runner.os == 'Windows'
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pyinstaller
 
       - name: Build
+        if: runner.os == 'Windows'
         run: |
           python -m PyInstaller --noconfirm --onefile --name "${{ matrix.artifact }}" --collect-all playwright --hidden-import douyin_dac.qr_login --hidden-import douyin_dac.browser --hidden-import douyin_dac.meta --optimize 2 dac.py
+
+      - name: Build (Linux container)
+        if: runner.os == 'Linux'
+        env:
+          ARTIFACT: ${{ matrix.artifact }}
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e ARTIFACT ubuntu:24.04 bash -c '
+            set -e
+            apt-get update
+            apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install --upgrade pip
+            /tmp/venv/bin/pip install -r requirements.txt pyinstaller
+            /tmp/venv/bin/python -m PyInstaller --noconfirm --onefile --name "$ARTIFACT" --collect-all playwright --hidden-import douyin_dac.qr_login --hidden-import douyin_dac.browser --hidden-import douyin_dac.meta --optimize 2 dac.py
+          '
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
