@@ -10,6 +10,8 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-orange)
 
+<img width="681" height="559" alt="image" src="https://github.com/user-attachments/assets/23c3de93-1b1c-483e-949d-fef8775402ad" />
+
 ## 功能/特性
 
 - **抓取渠道**：**抖音推荐**（即个性化推荐）与 **抖音精选**。可按渠道/分类自动归档分类
