@@ -57,7 +57,7 @@ jobs:
       - name: Build
         if: runner.os == 'Windows'
         run: |
-          python -m PyInstaller --noconfirm --onefile --name "${{ matrix.artifact }}" --collect-all playwright --hidden-import douyin_dac.qr_login --hidden-import douyin_dac.browser --hidden-import douyin_dac.meta --optimize 2 dac.py
+          python -m PyInstaller --noconfirm --onefile --icon assets/icon.ico --name "${{ matrix.artifact }}" --collect-all playwright --hidden-import douyin_dac.qr_login --hidden-import douyin_dac.browser --hidden-import douyin_dac.meta --optimize 2 dac.py
 
       - name: Build (Linux container)
         if: runner.os == 'Linux'

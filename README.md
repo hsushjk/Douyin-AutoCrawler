@@ -1,5 +1,7 @@
 # Douyin-AutoCrawler / 抖音爬取姬
 
+![icon](assets/icon.png)
+
 跨平台**抖音**视频批量随机抓取、批量下载与弹幕转换工具，支持 Windows / Linux
 
 > **使用场景**：供不便实时上网的人群（例如船员）使用
