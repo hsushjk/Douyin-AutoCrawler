@@ -1,6 +1,6 @@
 # Douyin-AutoCrawler / 抖音爬取姬
 
-![icon](assets/icon.png)
+<img width="340" height="279" alt="image" src="https://github.com/user-attachments/assets/23c3de93-1b1c-483e-949d-fef8775402ad" /> ![icon](assets/icon.png)
 
 跨平台**抖音**视频批量随机抓取、批量下载与弹幕转换工具，支持 Windows / Linux
 
@@ -9,8 +9,6 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-orange)
-
-<img width="340" height="279" alt="image" src="https://github.com/user-attachments/assets/23c3de93-1b1c-483e-949d-fef8775402ad" />
 
 ## 功能/特性
 
