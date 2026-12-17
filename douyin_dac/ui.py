@@ -56,6 +56,8 @@ def print_banner():
     print(f"{c.BOLD}{APP_NAME} (Ver_{VERSION}){c.RESET}")
     print(f"{c.BRIGHT_CYAN}{APP_NAME_CN} (Ver_{VERSION}){c.RESET}")
     print()
+    print(f"{Colors.BRIGHT_BLUE}Designed by Fuqing{Colors.RESET}")
+    print(f"{Colors.DIM}Repo:https://github.com/hsushjk/Douyin-AutoCrawler{Colors.RESET}")
     print(f"{c.CYAN}{'=' * 60}{c.RESET}")
     print(f"{c.YELLOW}本软件免费提供，严禁转售或用于商业目的。{c.RESET}")
     print(f"{c.DIM}Free software, learning and research only.{c.RESET}")
