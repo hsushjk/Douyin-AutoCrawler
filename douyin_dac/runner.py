@@ -15,38 +15,90 @@ def _log(*args):
         print(*args, flush=True)
 
 
-def _stat_files(config):
+def _resolve_root(config):
     root = config.get('download_dir', 'douyin_downloads')
     if not os.path.isabs(root):
         root = os.path.join(os.getcwd(), root)
-    total, size = 0, 0
-    for dirpath, _, files in os.walk(root):
-        for name in files:
-            if name.endswith(('.part', '.ytdl')):
-                continue
-            total += 1
-            try:
-                size += os.path.getsize(os.path.join(dirpath, name))
-            except OSError:
-                pass
-    return total, size
+    return root
 
 
-def _stat_videos(config):
-    root = config.get('download_dir', 'douyin_downloads')
-    if not os.path.isabs(root):
-        root = os.path.join(os.getcwd(), root)
-    count, size = 0, 0
-    for dirpath, _, files in os.walk(root):
-        for name in files:
-            if not name.lower().endswith('.mp4'):
-                continue
-            count += 1
-            try:
-                size += os.path.getsize(os.path.join(dirpath, name))
-            except OSError:
-                pass
-    return count, size
+def _scan_dir(path, totals):
+    try:
+        with os.scandir(path) as it:
+            for entry in it:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        _scan_dir(entry.path, totals)
+                        continue
+                    if entry.name.endswith(('.part', '.ytdl')):
+                        continue
+                    if not entry.is_file(follow_symlinks=False):
+                        continue
+                    size = entry.stat(follow_symlinks=False).st_size
+                except OSError:
+                    continue
+                totals['files'] += 1
+                totals['size'] += size
+                if entry.name.lower().endswith('.mp4'):
+                    totals['videos'] += 1
+                    totals['vsize'] += size
+    except OSError:
+        pass
+
+
+_SCAN_TTL = 30.0
+_SCAN_CACHE = {'root': None, 'time': 0.0, 'stats': None}
+_SCAN_LOCK = threading.Lock()
+_LIVE = {'root': None, 'stats': None}
+_LIVE_LOCK = threading.Lock()
+
+
+def scan_stats(config, force=False):
+    root = _resolve_root(config)
+    now = time.time()
+    with _SCAN_LOCK:
+        cached = _SCAN_CACHE
+        if not force and cached['stats'] is not None and cached['root'] == root and now - cached['time'] < _SCAN_TTL:
+            return dict(cached['stats'])
+        totals = {'files': 0, 'size': 0, 'videos': 0, 'vsize': 0}
+        _scan_dir(root, totals)
+        _SCAN_CACHE.update({'root': root, 'time': now, 'stats': totals})
+        return dict(totals)
+
+
+def refresh_stats(config):
+    stats = scan_stats(config, force=True)
+    with _LIVE_LOCK:
+        _LIVE['root'] = _resolve_root(config)
+        _LIVE['stats'] = stats
+    return dict(stats)
+
+
+def record_added(config, path, is_video):
+    if not path:
+        return
+    root = _resolve_root(config)
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        size = 0
+    with _LIVE_LOCK:
+        if _LIVE['stats'] is None or _LIVE['root'] != root:
+            return
+        stats = _LIVE['stats']
+        stats['files'] += 1
+        stats['size'] += size
+        if is_video:
+            stats['videos'] += 1
+            stats['vsize'] += size
+
+
+def _current_stats(config):
+    root = _resolve_root(config)
+    with _LIVE_LOCK:
+        if _LIVE['stats'] is not None and _LIVE['root'] == root:
+            return dict(_LIVE['stats'])
+    return scan_stats(config)
 
 
 def _category_dir(base, category, config):
@@ -64,9 +116,9 @@ def _limits_reached(config, started_at, completed_rounds=0):
         return f'已达到运行时长上限 {max_hours:g} 小时'
     max_gb = float(config.get('max_total_gb', 0) or 0)
     if max_gb > 0:
-        _, size = _stat_videos(config)
-        if size >= max_gb * 1024 ** 3:
-            return f'已下载视频总量达到上限 {max_gb:g} GB（当前 {size / 1024 ** 3:.2f} GB）'
+        stats = _current_stats(config)
+        if stats['vsize'] >= max_gb * 1024 ** 3:
+            return f'已下载视频总量达到上限 {max_gb:g} GB（当前 {stats["vsize"] / 1024 ** 3:.2f} GB）'
     return None
 
 
@@ -84,11 +136,13 @@ def _download_one(video, dest, index, total, config, ytdlp, cookie_path, store, 
     ok, msg = downloader.download(video, dest, config, ytdlp, cookie_path)
     if ok:
         store.add(video['id'])
+        saved = video.get('saved_path') or downloader.video_path(video, dest)
+        record_added(config, saved, True)
         _log(f"    {Colors.GREEN}[成功] {msg}{Colors.RESET}")
         if config.get('download_danmaku', False):
-            saved = video.get('saved_path') or downloader.video_path(video, dest)
             dok, dmsg = danmaku.save_danmaku(video, saved, config, cookie_path)
             if dok:
+                record_added(config, os.path.splitext(saved)[0] + '.ass', False)
                 _log(f"    {Colors.GREEN}[弹幕] {dmsg}{Colors.RESET}")
             else:
                 _log(f"    {Colors.YELLOW}[弹幕] 未保存：{dmsg}{Colors.RESET}")
@@ -99,8 +153,9 @@ def _download_one(video, dest, index, total, config, ytdlp, cookie_path, store, 
 
 def _print_round_stats(config, round_no, success_total, failed_total, store, started_at):
     c = Colors
-    total_files, total_size = _stat_files(config)
-    vcount, vsize = _stat_videos(config)
+    stats = _current_stats(config)
+    total_files, total_size = stats['files'], stats['size']
+    vcount, vsize = stats['videos'], stats['vsize']
     print(f"\n{c.CYAN}{'-' * 60}{c.RESET}")
     print(f"{c.BOLD}第 {round_no} 轮统计{c.RESET}")
     print(f"  {c.BRIGHT_BLUE}本轮成功:{c.RESET} {c.BRIGHT_GREEN}{success_total}{c.RESET}  {c.BRIGHT_BLUE}失败:{c.RESET} {c.BRIGHT_RED}{failed_total}{c.RESET}")
@@ -135,6 +190,8 @@ def run_rounds(config):
     round_no = 0
     interrupted = False
     try:
+        print(f"{c.DIM}  [信息] 正在统计本地文件（仅开始时扫描一次）...{c.RESET}", flush=True)
+        refresh_stats(config)
         while True:
             stop = _limits_reached(config, started_at, round_no)
             if stop:

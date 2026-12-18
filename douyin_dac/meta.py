@@ -5,7 +5,7 @@ import shutil
 import sys
 APP_NAME = "Douyin-AutoCrawler"
 APP_NAME_CN = "抖音批量抓取下载器"
-VERSION = "1.0.0"
+VERSION = "1.0.2"
 if getattr(sys, 'frozen', False):
     APP_DIR = os.path.dirname(os.path.abspath(sys.executable))
 else:

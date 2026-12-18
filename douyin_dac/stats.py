@@ -9,18 +9,22 @@ def _count_folder(dirpath):
     videos = 0
     danmaku = 0
     size = 0
-    for name in os.listdir(dirpath):
-        full = os.path.join(dirpath, name)
-        if os.path.isfile(full):
-            try:
-                size += os.path.getsize(full)
-            except OSError:
-                pass
-            low = name.lower()
-            if low.endswith('.mp4'):
-                videos += 1
-            elif low.endswith('.ass'):
-                danmaku += 1
+    try:
+        with os.scandir(dirpath) as it:
+            for entry in it:
+                try:
+                    if not entry.is_file(follow_symlinks=False):
+                        continue
+                    size += entry.stat(follow_symlinks=False).st_size
+                except OSError:
+                    continue
+                low = entry.name.lower()
+                if low.endswith('.mp4'):
+                    videos += 1
+                elif low.endswith('.ass'):
+                    danmaku += 1
+    except OSError:
+        pass
     return videos, danmaku, size
 
 
@@ -40,24 +44,33 @@ def show(config):
     root_videos = root_danmaku = 0
     root_size = 0
     if os.path.isdir(root):
-        for name in os.listdir(root):
-            full = os.path.join(root, name)
-            if os.path.isfile(full):
+        try:
+            entries = list(os.scandir(root))
+        except OSError:
+            entries = []
+        for entry in entries:
+            full = entry.path
+            try:
+                is_dir = entry.is_dir(follow_symlinks=False)
+                is_file = entry.is_file(follow_symlinks=False)
+            except OSError:
+                continue
+            if is_file:
                 try:
-                    root_size += os.path.getsize(full)
+                    root_size += entry.stat(follow_symlinks=False).st_size
                 except OSError:
                     pass
                 total_files += 1
-                low = name.lower()
+                low = entry.name.lower()
                 if low.endswith('.mp4'):
                     root_videos += 1
                     total_videos += 1
                 elif low.endswith('.ass'):
                     root_danmaku += 1
                     total_danmaku += 1
-            elif os.path.isdir(full):
+            elif is_dir:
                 v, d, sz = _count_folder(full)
-                folders.append((name, v, d, sz))
+                folders.append((entry.name, v, d, sz))
                 total_videos += v
                 total_danmaku += d
                 total_files += v + d
