@@ -99,7 +99,7 @@ def main():
             _do_qr_login(config)
         elif choice == '6':
             print(f"\n{c.CYAN}{'=' * 60}{c.RESET}")
-            print(f"{c.BOLD}抖音批量抓取下载器 —— 下次见！{c.RESET}")
+            print(f"{c.BOLD}Douyin，记录美好生活~🎶{c.RESET}")
             print(f"{c.CYAN}{'=' * 60}{c.RESET}")
             break
         else:
