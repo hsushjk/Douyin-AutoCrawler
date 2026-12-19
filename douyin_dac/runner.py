@@ -190,7 +190,7 @@ def run_rounds(config):
     round_no = 0
     interrupted = False
     try:
-        print(f"{c.DIM}  [信息] 正在统计本地文件（仅开始时扫描一次）...{c.RESET}", flush=True)
+        print(f"{c.DIM}  正在统计本地文件...{c.RESET}", flush=True)
         refresh_stats(config)
         while True:
             stop = _limits_reached(config, started_at, round_no)
